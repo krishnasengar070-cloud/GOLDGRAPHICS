@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Quotation Generator (iOS-friendly)</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+<style>
+  body{font-family:Arial, sans-serif;background:#f3f6f9;padding:20px}
+  .card{max-width:700px;margin:auto;background:#fff;padding:20px;border-radius:8px;box-shadow:0 4px 20px rgba(0,0,0,0.1)}
+  h2{margin-top:0}
+  label{display:block;margin-top:10px;font-weight:bold}
+  input,textarea{width:100%;padding:8px;margin-top:4px;border:1px solid #ccc;border-radius:6px}
+  textarea{min-height:60px}
+  .row{display:flex;gap:10px}
+  button{margin-top:16px;width:100%;padding:12px;font-size:16px;border:0;border-radius:6px;background:#2563eb;color:#fff;font-weight:bold;cursor:pointer}
+  .small{width:48%}
+</style>
+</head>
+<body>
+<div class="card">
+  <h2>Quotation Generator</h2>
+  <label>To</label><textarea id="to"></textarea>
+  <label>Date</label><input id="date" type="text" value="09/09/2025">
+  <label>Machine Printing Model Name</label><input id="machine" type="text" value="Offset Printing Single Colour">
+  <label>Model</label><input id="model" type="text" value='16" x 22"'>
+  <label>Basic Price</label><input id="basic" type="text" value="475,000.00">
+  <label>Packing Charges</label><input id="packing" type="text" value="15,000.00">
+  <label>Insurance & Other Charges</label><input id="insurance" type="text" value="0.00">
+  <label>Transportation Charges</label><input id="transport" type="text" value="0.00">
+  <label>GST 18%</label><input id="gst" type="text" value="85,500.00">
+  <label>Total</label><input id="total" type="text" value="575,500.00">
+  <div class="row">
+    <button id="openBtn" onclick="generatePDF()">Open PDF</button>
+    <button id="dlBtn" style="background:#059669" onclick="downloadPDF()">Download PDF</button>
+  </div>
+</div>
+
+<script>
+/**
+ * iOS detection - handles iPhone/iPad/iPod properly (including iPadOS)
+ */
+function isIOS() {
+  // Detect iOS devices including iPadOS 13+ where platform may be "MacIntel"
+  return /iP(hone|od|ad)/.test(navigator.platform)
+    || (navigator.userAgent.includes("Mac") && 'ontouchend' in document);
+}
+
+let lastDoc = null; // store last generated jsPDF instance for download fallback
+
+async function generatePDF(){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF("p","mm","a4");
+  lastDoc = doc; // keep for download
+
+  // HEADER
+  doc.setFont("helvetica","bold");
+  doc.setFontSize(14);
+  doc.text("Gold Graphic India", 105, 15, {align:"center"});
+  doc.setFont("helvetica","normal");
+  doc.setFontSize(10);
+  doc.text("Plot No. 21, Adarsh Nagar, Gali no-11, Near Balaji School, Malerna Road,", 105, 21, {align:"center"});
+  doc.text("Ballabgarh, Faridabad - 121004", 105, 26, {align:"center"});
+  doc.text("MFGR of Printing Machine", 105, 31, {align:"center"});
+  doc.text("Mobile No. 9718107722, Email: infogoldgraphics@gmail.com", 105, 36, {align:"center"});
+
+  // line
+  doc.setLineWidth(0.2);
+  doc.line(20, 40, 190, 40);
+
+  // QUOTATION title
+  doc.setFont("helvetica","bold");
+  doc.setFontSize(12);
+  doc.text("QUOTATION", 105, 48, {align:"center"});
+  doc.setFont("helvetica","normal");
+  doc.setFontSize(10);
+  doc.text("GST No: 06AKUPK3061H1ZZ", 190, 48, {align:"right"});
+
+  // TO + DATE
+  let to = document.getElementById("to").value || "Client Name & Address";
+  let date = document.getElementById("date").value;
+  doc.setFontSize(10);
+  doc.text("To:", 20, 60);
+  doc.text(to, 30, 60, {maxWidth:100});
+  doc.text("Date: " + date, 190, 60, {align:"right"});
+
+  // Intro line
+  let introY = 105;
+  doc.setFontSize(10);
+  doc.text("Dear Sir, We are very thankful for your keen interest in our product and have pleasure to quote our lowest rate as follow:", 20, introY);
+
+  // TABLE values
+  let machine = document.getElementById("machine").value;
+  let model = document.getElementById("model").value;
+  let basic = document.getElementById("basic").value;
+  let packing = document.getElementById("packing").value;
+  let insurance = document.getElementById("insurance").value;
+  let transport = document.getElementById("transport").value;
+  let gst = document.getElementById("gst").value;
+  let total = document.getElementById("total").value;
+
+  doc.autoTable({
+    startY: introY + 5,
+    head: [[
+      "Printing Machine Model","Model","Basic Price","Packing Charges",
+      "Insurance & Other Charges","Transportation Charges","GST 18%","Total"
+    ]],
+    body: [[machine, model, basic, packing, insurance, transport, gst, total]],
+    styles: {fontSize:9, halign:"center", valign:"middle"},
+    headStyles: {fillColor:[240,240,240], textColor:0, halign:"center"},
+    columnStyles: {0: {halign:"left"}}
+  });
+
+  let y = doc.lastAutoTable.finalY + 20;
+
+  // TERMS & CONDITIONS
+  doc.setFont("helvetica","bold");
+  doc.text("Terms & Condition:", 20, y);
+  y+=6;
+  doc.setFont("helvetica","normal");
+  let terms = [
+    "1. F.O.R.Ballabgarh",
+    "2. Payment Terms: 25% Advanced and balance at the time of delivery",
+    "3. Delivery: 4 to 6 week order alongwith advanced",
+    "4. Validity: 45 days from this date",
+    "5. Warranty: The machine carry warranty for 12 month against any Manufacturing defects.",
+    "6. Inspection: You are requested to inspect our machine at our works before delivery."
+  ];
+  terms.forEach(t => { doc.text(t, 20, y); y+=6; });
+
+  // NOTES
+  y+=4;
+  doc.setFont("helvetica","bold");
+  doc.text("Note:", 20, y); y+=6;
+  doc.setFont("helvetica","normal");
+  let notes = [
+    "1. Any dispute will be settled at Faridabad Jurisdiction only.",
+    "2. Company reserves the right to withhold the advanced paid against order."
+  ];
+  notes.forEach(n => { doc.text(n, 20, y); y+=6; });
+
+  // BANK DETAILS
+  y+=6;
+  doc.setFont("helvetica","bold");
+  doc.text("BANK NAME - BANK OF BARODA", 20, y); y+=6;
+  doc.text("BRANCH - BALLABGARH", 20, y); y+=6;
+  doc.text("ACCOUNT NO. - 78790200001532", 20, y); y+=6;
+  doc.text("IFSC CODE - BARB0VJMBAL", 20, y);
+
+  // SIGNATURE
+  doc.setFont("helvetica","normal");
+  doc.text("Yours Faithfully,", 150, y+20);
+  doc.setFont("helvetica","bold");
+  doc.text("For Gold Graphic India", 150, y+30);
+
+  // iOS-specific: write datauri into new window with iframe so Safari renders inline
+  if (isIOS()) {
+    try {
+      const pdfDataUri = doc.output('datauristring'); // small wrapper URL: "data:application/pdf;base64,...."
+      // open a blank tab and write an iframe that uses the data URI
+      const newWin = window.open('', '_blank');
+      if (!newWin) {
+        // popup blocked; fallback to blob approach
+        const blob = doc.output('blob');
+        const blobUrl = URL.createObjectURL(blob);
+        window.open(blobUrl, '_blank');
+        return;
+      }
+      // Write minimal HTML containing iframe that fills viewport
+      newWin.document.open();
+      newWin.document.write(
+        `<!doctype html><html><head><title>Quotation</title>
+         <meta name="viewport" content="width=device-width,initial-scale=1"/>
+         <style>html,body{height:100%;margin:0}iframe{border:none;width:100%;height:100vh}</style></head>
+         <body><iframe src="${pdfDataUri}"></iframe></body></html>`
+      );
+      newWin.document.close();
+    } catch (err) {
+      // If something fails, fallback to blob open
+      const blob = doc.output('blob');
+      const blobUrl = URL.createObjectURL(blob);
+      window.open(blobUrl, '_blank');
+    }
+  } else {
+    // Non-iOS: open blob url in new tab (works well on desktop & Android)
+    try {
+      const blobUrl = doc.output('bloburl');
+      window.open(blobUrl, '_blank');
+    } catch (err) {
+      // fallback: save
+      doc.save('quotation.pdf');
+    }
+  }
+}
+
+/**
+ * Download fallback: uses saved lastDoc (jsPDF instance) if available.
+ * Note: iOS may ignore the download attribute — but desktops will use it.
+ */
+function downloadPDF(){
+  if (lastDoc) {
+    try {
+      // Try to trigger a download via blob and anchor
+      const blob = lastDoc.output('blob');
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'quotation.pdf';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(()=> URL.revokeObjectURL(url), 1000*60);
+    } catch(e){
+      // final fallback
+      lastDoc.save('quotation.pdf');
+    }
+  } else {
+    alert('Please generate the PDF first by clicking "Open PDF".');
+  }
+}
+</script>
+</body>
+</html>
